@@ -1,0 +1,164 @@
+{
+    "name": "My workflow 4",
+    "nodes": [{
+            "parameters": {
+                "pollTimes": {
+                    "item": [{
+                        "mode": "everyMinute"
+                    }]
+                },
+                "authentication": "airtableTokenApi",
+                "baseId": {
+                    "__rl": true,
+                    "value": "https://airtable.com/appKZHhLwOm3cee0I/tblc981x1081yQpo8/viwOBe5oEy2ULq0Kd?blocks=hide",
+                    "mode": "url"
+                },
+                "tableId": {
+                    "__rl": true,
+                    "value": "https://airtable.com/appKZHhLwOm3cee0I/tblc981x1081yQpo8/viwOBe5oEy2ULq0Kd?blocks=hide",
+                    "mode": "url"
+                },
+                "triggerField": "Order Number",
+                "additionalFields": {}
+            },
+            "type": "n8n-nodes-base.airtableTrigger",
+            "typeVersion": 1,
+            "position": [-512,
+                0
+            ],
+            "id": "2f7f9787-f7c5-4761-9a93-7925c311235b",
+            "name": "Airtable Trigger",
+            "credentials": {
+                "airtableTokenApi": {
+                    "id": "cnB5bJQth8BSBGDD",
+                    "name": "Airtable Personal Access Token account"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "modelId": {
+                    "__rl": true,
+                    "value": "gpt-4o",
+                    "mode": "list",
+                    "cachedResultName": "GPT-4O"
+                },
+                "responses": {
+                    "values": [{
+                        "content": "=You are responsible for customer orders. Your task is to collect incoming information about new orders and create a clear summary that will be sent via email to the team.\nThe email should be signed with \"Customer Success Team\".\n\nHere are the details of the customer orders:\n\nOrder Number: {{ $json.fields['Order Number'] }}\nCustomer:{{ $json.fields.Customer }}\nProduct:{{ $json.fields.Product }}\nQuantity:{{ $json.fields.Quantity }}\nPrice:{{ $json.fields.Price }}\nDate:{{ $json.fields.Date }}\nStatus:{{ $json.fields.Status }}\n\nPlease provide the following output parameters:\n\nEmail subject\nEmail content\n\nMake a clean body with new lines if needed"
+                    }]
+                },
+                "builtInTools": {},
+                "options": {}
+            },
+            "type": "@n8n/n8n-nodes-langchain.openAi",
+            "typeVersion": 2.1,
+            "position": [-272,
+                0
+            ],
+            "id": "157205bf-08ff-45dc-896b-71118c08b3da",
+            "name": "Message a model",
+            "credentials": {
+                "openAiApi": {
+                    "name": "OpenAi account"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "mode": "runOnceForEachItem",
+                "jsCode": "// Get text from OpenAI output\nconst text =\n  $input.item.json.content?.[0]?.text ??\n  $input.item.json.content?.[0]?.logprobs?.text ??\n  '';\n\n// Extract values safely (NO JSON.parse)\nconst subjectMatch = text.match(/\"email_subject\"\\s*:\\s*\"([^\"]*)\"/);\nconst bodyMatch = text.match(/\"email_body\"\\s*:\\s*\"([^\"]*)\"/);\n\n// ✅ RETURN A SINGLE OBJECT (NOT ARRAY)\nreturn {\n  email_subject: subjectMatch ? subjectMatch[1] : '',\n  email_body: bodyMatch ? bodyMatch[1] : '',\n};\n\n\n"
+            },
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                32,
+                0
+            ],
+
+            "name": "Code in JavaScript"
+        },
+        {
+            "parameters": {
+                "sendTo": "pranjalisr25@gmail.com",
+                "subject": "={{ $json.email_subject }} ",
+                "emailType": "text",
+                "message": "={{ $json.email_body }}",
+                "options": {
+                    "appendAttribution": false
+                }
+            },
+            "type": "n8n-nodes-base.gmail",
+            "typeVersion": 2.2,
+            "position": [
+                288,
+                0
+            ],
+
+            "name": "Send a message",
+            "webhookId": "2cf596fe-8464-4ca3-aaef-6e9c4e309f95",
+            "executeOnce": false,
+            "credentials": {
+                "gmailOAuth2": {
+                    "id": "XNbRso1a8FzugbL8",
+                    "name": "Gmail account"
+                }
+            }
+        },
+        {
+            "parameters": {},
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [-688,
+                0
+            ],
+            "id": "8554cbe6-3b2b-4f55-a74d-4807458fa6d4",
+            "name": "When clicking ‘Execute workflow’"
+        }
+    ],
+    "pinData": {},
+    "connections": {
+        "Airtable Trigger": {
+            "main": [
+                [{
+                    "node": "Message a model",
+                    "type": "main",
+                    "index": 0
+                }]
+            ]
+        },
+        "Message a model": {
+            "main": [
+                [{
+                    "node": "Code in JavaScript",
+                    "type": "main",
+                    "index": 0
+                }]
+            ]
+        },
+        "Code in JavaScript": {
+            "main": [
+                [{
+                    "node": "Send a message",
+                    "type": "main",
+                    "index": 0
+                }]
+            ]
+        }
+    },
+    "active": false,
+    "settings": {
+        "executionOrder": "v1",
+        "availableInMCP": false,
+        "timeSavedMode": "fixed",
+        "callerPolicy": "workflowsFromSameOwner",
+        "executionTimeout": -1
+    },
+    "versionId": "e7785d62-afe2-42ee-b6cb-fa23fe78ae8b",
+    "meta": {
+        "templateCredsSetupCompleted": true,
+        "instanceId": "f5409e651d42f3918aae4f6607c5db8b251b7ecff1bab3e362064ba8a3e03fb3"
+    },
+    "id": "yWuSX04R1PNsYONe",
+    "tags": []
+}
